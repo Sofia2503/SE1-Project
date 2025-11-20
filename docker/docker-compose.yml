@@ -1,0 +1,46 @@
+x-constants:
+  backend_host: &backend_host localhost
+  backend_port: &backend_port 5000
+
+services:
+
+  db:
+    image: mysql:8.0
+    container_name: geocontrol-db
+    restart: always
+    env_file:
+      - ./backend/.env
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "3307:3306"
+    networks:
+      - geocontrol-network
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/backend/Dockerfile
+    container_name: geocontrol-backend
+    ports:
+      - "5000:5000"
+    depends_on:
+      - db
+    env_file:
+      - ./backend/.env
+    networks:
+      - geocontrol-network
+
+  frontend:
+    image: smpolito/geocontrolui:latest
+    container_name: geocontrol-frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/env-vars.json:/app/dist/config.json
+    networks:
+      - geocontrol-network
+
+networks:
+  geocontrol-network:
+    driver: bridge
